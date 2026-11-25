@@ -7,6 +7,7 @@ import * as api from "@/lib/auth/admin-api";
 import type { StaffUser } from "@/lib/auth/admin-api";
 import { ApiError } from "@/lib/api/http";
 import { useSession } from "@/lib/store/session";
+import { Mark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -108,10 +109,10 @@ export function LoginScreen() {
       <div className="readout grid-field relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -right-24 top-0 size-80 rounded-full bg-primary/25 blur-3xl" aria-hidden />
         <span className="relative flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-[0.7rem] bg-primary font-display text-sm font-bold text-primary-foreground">
-            UPD
+          <Mark />
+          <span className="font-display text-lg font-bold">
+            UsedPhoneDeals<span className="text-primary">.</span>
           </span>
-          <span className="font-display text-lg font-bold">UsedPhoneDeals</span>
         </span>
         <div className="relative">
           <h2 className="max-w-sm font-display text-3xl font-bold leading-tight">
