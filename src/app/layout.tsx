@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Inter, Geist_Mono } from "next/font/google";
+import { Fraunces, Inter, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
-import { AdminShell } from "@/components/admin/admin-shell";
-import { RoleProvider } from "@/components/admin/role-context";
-import { AuthGate } from "@/components/admin/auth-gate";
+import { PortalFrame } from "@/components/admin/portal-frame";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const bricolage = Bricolage_Grotesque({
+// Same typefaces as the buyer site: Fraunces for headings, Inter for text.
+const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-bricolage",
+  variable: "--font-fraunces",
   display: "swap",
+  style: ["normal", "italic"],
+  axes: ["opsz"],
 });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
@@ -26,15 +27,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="en-GB"
       suppressHydrationWarning
-      className={`${inter.variable} ${bricolage.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${fraunces.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <AuthGate>
-            <RoleProvider>
-              <AdminShell>{children}</AdminShell>
-            </RoleProvider>
-          </AuthGate>
+          <PortalFrame>{children}</PortalFrame>
         </ThemeProvider>
       </body>
     </html>

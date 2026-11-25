@@ -6,39 +6,44 @@
 
 /* ------------------------------------------------------------------ *
  * UsedPhoneDeals — design tokens
- * Warm-neutral canvas, deep-indigo primary, teal eco accent,
- * condition-grade colour ladder. Light + warm-charcoal dark.
+ * "Paper Ledger" (direction B): navy-tinted paper canvas, navy ink,
+ * copper/terracotta brand accents, condition-grade colour ladder.
+ * Light = paper + navy ink · Dark = deep-navy canvas + warm copper.
+ * Brand palette: #E9A06B · #9A5526 · #2A1507 · #FFFFFF · #0F172A.
  * ------------------------------------------------------------------ */
 
 :root {
-  /* --- canvas & surfaces (warm neutrals) --- */
-  --background: #fafaf8;
-  --bg-subtle: #f4f3ef;
-  --foreground: #17150f;
+  /* --- canvas & surfaces (navy-tinted paper) --- */
+  --background: #f6f7fa;
+  --bg-subtle: #eef1f7;
+  --foreground: #0f172a;
   --surface: #ffffff;
-  --surface-2: #fbfbf9;
-  --surface-inset: #f4f3ef;
+  --surface-2: #fafbfd;
+  --surface-inset: #eceff5;
 
   --card: #ffffff;
-  --card-foreground: #17150f;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #17150f;
+  --popover-foreground: #0f172a;
 
-  --fg-muted: #57544d;
-  --fg-subtle: #6b675e; /* darkened for AA contrast on the warm canvas */
+  --fg-muted: #44506b;
+  --fg-subtle: #5d6a85; /* AA on the paper canvas */
 
-  /* --- brand primary: deep indigo --- */
-  --primary: #3d2fd6;
+  /* --- brand primary: deep copper --- */
+  --primary: #9a5526;
   --primary-foreground: #ffffff;
-  --primary-hover: #3324b0;
+  --primary-hover: #7f441d;
+  /* bright copper for dark chrome (header CTAs, hero) */
+  --copper-bright: #d98a52;
+  --copper-glow: #e9a06b;
 
   /* --- neutral secondary / muted (shadcn hover surfaces stay neutral) --- */
-  --secondary: #f4f3ef;
-  --secondary-foreground: #3d3b36;
-  --muted: #f4f3ef;
-  --muted-foreground: #57544d;
-  --accent: #f0eff9; /* subtle indigo-tinted hover surface for menus */
-  --accent-foreground: #2a1e8c;
+  --secondary: #eceff5;
+  --secondary-foreground: #31405f;
+  --muted: #eceff5;
+  --muted-foreground: #44506b;
+  --accent: #f7ece2; /* subtle copper-tinted hover surface for menus */
+  --accent-foreground: #7f441d;
 
   /* --- eco / trade-in accent: teal-emerald (used sparingly) --- */
   --accent-teal: #14b88a;
@@ -47,14 +52,14 @@
      white chart surface: lightness band, chroma floor, CVD separation and
      3:1 contrast all pass. The brand teal (#14b88a) fails contrast on white
      at 2.54:1, so charts use this deeper step instead. */
-  /* instrument surfaces — a graphite panel reads as equipment without
+  /* instrument surfaces — a deep-navy panel reads as equipment without
      resorting to a full dark theme */
-  --readout-bg: #15141b;
-  --readout-fg: #f2f1ee;
-  --readout-line: #2b2935;
+  --readout-bg: #0f172a;
+  --readout-fg: #f6f7fa;
+  --readout-line: #223052;
   --readout-grid: rgba(255, 255, 255, 0.045);
 
-  --chart-revenue: #3d2fd6;
+  --chart-revenue: #9a5526;
   --chart-commission: #0b7a5c;
   --accent-teal-foreground: #08533f;
   --accent-teal-subtle: #e6fbf4;
@@ -67,18 +72,18 @@
   --price-drop: #e23d4b;
 
   /* --- lines & focus --- */
-  --border: #e9e7e0;
-  --border-strong: #d6d3ca;
-  --input: #e9e7e0;
-  --ring: #6e5ce0;
+  --border: #e3e7f0;
+  --border-strong: #cbd3e1;
+  --input: #e3e7f0;
+  --ring: #c07a45;
 
   /* --- condition-grade ladder --- */
   --grade-fair: #8a5b00;
   --grade-fair-bg: #fbefd9;
   --grade-good: #1e5fa8;
   --grade-good-bg: #e1effb;
-  --grade-excellent: #3324b0;
-  --grade-excellent-bg: #e6e3fb;
+  --grade-excellent: #9a5526;
+  --grade-excellent-bg: #f6e8dc;
   --grade-premium: #0b7a5c;
   --grade-premium-bg: #dff6ec;
 
@@ -88,53 +93,55 @@
   --radius-card: 1.25rem; /* 20px */
   --radius-panel: 1.75rem; /* 28px */
 
-  /* --- elevation (tight, low-spread, warm-tinted) --- */
-  --shadow-xs: 0 1px 2px rgba(23, 21, 15, 0.04);
-  --shadow-sm: 0 1px 3px rgba(23, 21, 15, 0.06), 0 1px 2px rgba(23, 21, 15, 0.04);
-  --shadow-card-hover: 0 8px 24px -6px rgba(23, 21, 15, 0.12), 0 2px 6px -2px rgba(23, 21, 15, 0.06);
-  --shadow-pop: 0 12px 32px -8px rgba(23, 21, 15, 0.16);
+  /* --- elevation (tight, low-spread, navy-tinted) --- */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: 0 8px 24px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+  --shadow-pop: 0 12px 32px -8px rgba(15, 23, 42, 0.16);
 
   /* --- motion --- */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .dark {
-  --background: #100f0c;
-  --bg-subtle: #17150f;
-  --foreground: #f4f3ef;
-  --surface: #1c1a15;
-  --surface-2: #232019;
-  --surface-inset: #14120d;
+  --background: #0f172a;
+  --bg-subtle: #0b1120;
+  --foreground: #f6f7fa;
+  --surface: #18223b;
+  --surface-2: #1e2a47;
+  --surface-inset: #0d1526;
 
-  --card: #1c1a15;
-  --card-foreground: #f4f3ef;
-  --popover: #1c1a15;
-  --popover-foreground: #f4f3ef;
+  --card: #18223b;
+  --card-foreground: #f6f7fa;
+  --popover: #18223b;
+  --popover-foreground: #f6f7fa;
 
-  --fg-muted: #b4afa3;
-  --fg-subtle: #857f72;
+  --fg-muted: #a8b3cc;
+  --fg-subtle: #8ea0c2;
 
-  --primary: #7e6cf0;
-  --primary-foreground: #0b0a07;
-  --primary-hover: #9488e9;
+  --primary: #e9a06b;
+  --primary-foreground: #2a1507;
+  --primary-hover: #f0b183;
+  --copper-bright: #e9a06b;
+  --copper-glow: #f0b183;
 
-  --secondary: #232019;
-  --secondary-foreground: #f4f3ef;
-  --muted: #232019;
-  --muted-foreground: #b4afa3;
-  --accent: #221d3e;
-  --accent-foreground: #cfc7fb;
+  --secondary: #1e2a47;
+  --secondary-foreground: #f6f7fa;
+  --muted: #1e2a47;
+  --muted-foreground: #a8b3cc;
+  --accent: #33281a;
+  --accent-foreground: #f0c9a8;
 
   --accent-teal: #34d6a6;
 
-  /* Dark steps are re-picked, not flipped: the band here is L 0.48–0.67, and
-     the brand mint (#34d6a6, L 0.784) sits outside it. Both pass validation. */
-  --readout-bg: #121118;
-  --readout-fg: #f2f1ee;
-  --readout-line: #2b2935;
+  /* Dark steps are re-picked, not flipped: copper brightens to #e9a06b so it
+     reads on navy; the mint accent keeps its own lightness band. */
+  --readout-bg: #0b1120;
+  --readout-fg: #f6f7fa;
+  --readout-line: #223052;
   --readout-grid: rgba(255, 255, 255, 0.05);
 
-  --chart-revenue: #7e6cf0;
+  --chart-revenue: #e9a06b;
   --chart-commission: #17a07c;
   --accent-teal-foreground: #0b0a07;
   --accent-teal-subtle: #0e2e24;
@@ -145,17 +152,17 @@
   --star: #f7b84b;
   --price-drop: #f26d78;
 
-  --border: #2e2b23;
-  --border-strong: #403c31;
-  --input: #2e2b23;
-  --ring: #9488e9;
+  --border: #223052;
+  --border-strong: #31406b;
+  --input: #223052;
+  --ring: #e9a06b;
 
   --grade-fair: #f0b44e;
   --grade-fair-bg: #3a2e12;
   --grade-good: #6fb2f0;
   --grade-good-bg: #122a3e;
-  --grade-excellent: #9488e9;
-  --grade-excellent-bg: #201b4a;
+  --grade-excellent: #e9a06b;
+  --grade-excellent-bg: #3a2817;
   --grade-premium: #34d6a6;
   --grade-premium-bg: #0e2e24;
 }
@@ -180,6 +187,8 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
+  --color-copper-bright: var(--copper-bright);
+  --color-copper-glow: var(--copper-glow);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -215,7 +224,7 @@
 
   /* fonts (bound in layout.tsx via next/font) */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   /* radius */
@@ -369,9 +378,10 @@
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-  html {
-    scroll-behavior: smooth;
-  }
+  /* No `scroll-behavior: smooth` on html: the router's scroll-to-top after a
+     navigation animates from the old scroll position, so a new page appears
+     to load scrolled to the bottom and crawl upwards. Route changes must be
+     instant; smooth scrolling stays an explicit, per-interaction choice. */
   /* Interactive elements always show a pointer (UI/UX checklist) */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -389,6 +399,11 @@
   /* Focus ring used across interactive brand elements */
   .focus-ring {
     @apply outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring;
+  }
+  /* Display type is Fraunces — a serif with real warmth. Its optical-size
+     axis does the talking; no width tricks needed. */
+  .font-display {
+    font-stretch: normal;
   }
 }
 
@@ -445,6 +460,15 @@
 .animate-pop {
   animation: upd-pop 0.35s var(--ease-out) both;
 }
+/* Brand band surface: deep navy with a copper glow pooling behind the content.
+   One deliberate gradient, not a decorative wash. */
+.hero-copper {
+  background:
+    radial-gradient(640px 540px at 76% 62%, rgba(233, 160, 107, 0.42), rgba(233, 160, 107, 0) 68%),
+    radial-gradient(900px 700px at 96% 10%, rgba(154, 85, 38, 0.32), rgba(154, 85, 38, 0) 60%),
+    linear-gradient(118deg, #0b1120 0%, #13203e 44%, #1c2c50 100%);
+}
+
 .marquee-mask {
   -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
   mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
