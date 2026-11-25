@@ -1,107 +1,135 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { DataTable, type Column } from "@/shared/components/DataTable";
-import { OrderStatusBadge } from "@/shared/components/badges";
-import { mockOrders } from "@/shared/mock/fixtures";
-import { formatPrice, formatDate } from "@/shared/lib/format";
-import { carrierLabel } from "@/shared/constants";
-import type { Order } from "@/shared/types";
+import { StatusBadge } from "@/shared/components/badges";
+import { formatPrice, formatDateTime } from "@/shared/lib/format";
 import { PageHead } from "@/components/admin/page-head";
-import { useRole } from "@/components/admin/role-context";
+import * as data from "@/lib/api/admin-data";
+import { ApiError } from "@/lib/api/http";
 
+const STATUSES = ["ALL", "PENDING_PAYMENT", "PLACED", "CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED", "CANCELLED", "REFUNDED"] as const;
+
+const STATUS_TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
+  PENDING_PAYMENT: "warning",
+  PLACED: "info",
+  CONFIRMED: "info",
+  SHIPPED: "info",
+  DELIVERED: "success",
+  COMPLETED: "success",
+  CANCELLED: "neutral",
+  REFUNDED: "danger",
+};
+
+const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
+
+/** Every order on the platform, searchable; the row opens the full record. */
 export default function OrdersPage() {
-  const { role } = useRole();
+  const router = useRouter();
+  const [status, setStatus] = React.useState<(typeof STATUSES)[number]>("ALL");
   const [q, setQ] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [rows, setRows] = React.useState<data.AdminOrderRow[]>([]);
+  const [total, setTotal] = React.useState(0);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const rows = React.useMemo(() => {
-    const n = q.trim().toLowerCase();
-    if (!n) return mockOrders;
-    return mockOrders.filter(
-      (o) =>
-        o.reference.toLowerCase().includes(n) ||
-        o.buyerName.toLowerCase().includes(n) ||
-        o.buyerEmail.toLowerCase().includes(n),
-    );
-  }, [q]);
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await data.listOrders({ status, q: q || undefined, page });
+      setRows(res.data);
+      setTotal(res.total);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load orders.");
+    } finally {
+      setLoading(false);
+    }
+  }, [status, q, page]);
 
-  const columns: Column<Order>[] = [
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const columns: Column<data.AdminOrderRow>[] = [
     {
       key: "reference",
       header: "Order",
-      sortValue: (r) => r.reference,
       render: (r) => (
         <div className="min-w-0">
-          <p className="tnum truncate font-medium text-foreground">{r.reference}</p>
-          <p className="truncate text-xs text-fg-muted">
-            {r.buyerName}
-            {r.isGuest && " · guest"}
+          <p className="font-medium">{r.reference}</p>
+          <p className="truncate text-xs text-fg-subtle">
+            {r.contactName} · {r.contactEmail}
           </p>
         </div>
       ),
+      sortValue: (r) => r.reference,
     },
+    { key: "status", header: "Status", render: (r) => <StatusBadge label={label(r.status)} tone={STATUS_TONE[r.status] ?? "neutral"} size="sm" />, sortValue: (r) => r.status },
+    { key: "payment", header: "Payment", hideOnMobile: true, render: (r) => <StatusBadge label={label(r.paymentStatus)} tone={r.paymentStatus === "HELD_IN_ESCROW" ? "info" : r.paymentStatus.includes("REFUND") ? "warning" : "neutral"} size="sm" /> },
     {
-      key: "placedAt",
-      header: "Placed",
-      hideOnMobile: true,
-      sortValue: (r) => r.placedAt,
-      render: (r) => <span className="text-xs text-fg-muted">{formatDate(r.placedAt)}</span>,
-    },
-    {
-      key: "supplier",
-      header: "Supplier",
-      hideOnMobile: true,
-      render: (r) => (
-        <span className="text-xs text-fg-muted">{r.supplierName ?? "Unallocated"}</span>
-      ),
-    },
-    {
-      key: "carrier",
-      header: "Carrier",
-      hideOnMobile: true,
-      render: (r) =>
-        r.shipment?.carrier ? (
-          <span className="text-xs text-fg-muted">{carrierLabel(r.shipment.carrier)}</span>
-        ) : (
-          <span className="text-xs text-fg-subtle">—</span>
-        ),
-    },
-    { key: "status", header: "Status", render: (r) => <OrderStatusBadge status={r.status} size="sm" /> },
-    {
-      key: "totalPence",
+      key: "total",
       header: "Total",
       align: "right",
+      render: (r) => (
+        <span className="tabular-nums">
+          {formatPrice(r.totalPence)}
+          {r.refundedPence > 0 && <span className="block text-xs text-danger-600 text-fg-subtle">-{formatPrice(r.refundedPence)}</span>}
+        </span>
+      ),
       sortValue: (r) => r.totalPence,
-      render: (r) => <span className="tnum font-semibold">{formatPrice(r.totalPence)}</span>,
     },
+    { key: "suppliers", header: "Suppliers", hideOnMobile: true, render: (r) => r.suppliers.join(", ") || "—" },
+    { key: "placedAt", header: "Placed", hideOnMobile: true, render: (r) => formatDateTime(r.placedAt ?? r.createdAt), sortValue: (r) => r.placedAt ?? r.createdAt },
   ];
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHead
-        title={role === "CSR" ? "Order lookup" : "Orders"}
-        description={
-          role === "CSR"
-            ? "Read-only lookup for handling buyer queries. Commission and payout data are not shown to CSR agents."
-            : "Every order across the platform, with the supplier it was allocated to."
-        }
-      />
+      <PageHead title="Orders" description={`${total} orders. Search by reference, name or email; open one to manage it.`} />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <input
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Search reference or buyer…"
+          aria-label="Search orders"
+          className="h-10 w-full max-w-xs rounded-lg border border-border bg-surface px-3.5 text-sm focus:border-primary focus:outline-none"
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {STATUSES.map((s) => (
+            <button
+              key={s}
+              onClick={() => {
+                setStatus(s);
+                setPage(1);
+              }}
+              className={
+                "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors " +
+                (status === s ? "bg-primary text-primary-foreground" : "border border-border text-fg-muted hover:text-foreground")
+              }
+            >
+              {s === "ALL" ? "All" : label(s)}
+            </button>
+          ))}
+        </div>
+      </div>
       <DataTable
-        columns={
-          role === "CSR" ? columns.filter((c) => c.key !== "supplier") : columns
-        }
+        columns={columns}
         rows={rows}
         rowKey={(r) => r.id}
+        loading={loading}
+        error={error}
+        onRetry={load}
+        onRowClick={(r) => router.push(`/orders/${r.reference}`)}
+        page={page}
+        totalPages={Math.max(1, Math.ceil(total / 20))}
+        onPageChange={setPage}
         emptyTitle="No orders match"
-        toolbar={
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search reference, buyer or email…"
-            aria-label="Search orders"
-            className="focus-ring w-full max-w-sm rounded-lg border border-border bg-surface px-3 py-2 text-sm"
-          />
-        }
+        emptyDescription="Try another status or search."
       />
     </div>
   );

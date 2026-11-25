@@ -17,6 +17,7 @@ import {
   Wallet,
   Bell,
   ShieldCheck,
+  FileText,
 } from "lucide-react";
 import { canAccess, PORTAL_ROLES, ROLE_LABELS, type PortalSection, type Role } from "@/shared";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,7 @@ const SECTIONS: {
   { section: "admin:orders", label: "Orders", href: "/orders", Icon: Receipt, group: "Platform" },
   { section: "admin:buyers", label: "Buyers", href: "/buyers", Icon: Users, group: "Platform" },
   { section: "admin:reports", label: "Reports", href: "/reports", Icon: BarChart3, group: "Platform" },
+  { section: "admin:pages", label: "Site pages", href: "/pages", Icon: FileText, group: "Platform" },
   { section: "admin:settings", label: "Settings", href: null, Icon: Settings, group: "Platform" },
 
   { section: "csr:queue", label: "Case queue", href: "/cases", Icon: LifeBuoy, group: "Customer service" },

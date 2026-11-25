@@ -2,103 +2,135 @@
 
 import * as React from "react";
 import { DataTable, type Column } from "@/shared/components/DataTable";
-import { CaseStatusBadge } from "@/shared/components/badges";
-import { mockCases } from "@/shared/mock/fixtures";
-import { formatDate } from "@/shared/lib/format";
-import { CASE_TYPE_LABELS, SLA } from "@/shared/constants";
-import type { CSRCase } from "@/shared/types";
+import { StatusBadge } from "@/shared/components/badges";
+import { formatDateTime } from "@/shared/lib/format";
 import { PageHead } from "@/components/admin/page-head";
+import * as data from "@/lib/api/admin-data";
+import { ApiError } from "@/lib/api/http";
+import { CaseDrawer } from "./case-drawer";
 
-/**
- * Overdue against the contractual first-response SLA.
- *
- * `now` is passed in rather than read from the clock inside: this renders on
- * the server and again on the client, and reading Date.now() in both places
- * produced different text ("due 21 Sept" vs "Overdue"), which React rejects as
- * a hydration mismatch. The server renders nothing as breaching; the client
- * fills it in once mounted.
- */
-function isBreaching(c: CSRCase, now: number | null) {
-  if (now === null) return false;
-  if (c.status === "RESOLVED" || c.status === "CLOSED") return false;
-  return new Date(c.firstResponseDueAt).getTime() < now;
-}
+const STATUSES = ["ALL", "OPEN", "IN_PROGRESS", "AWAITING_SUPPLIER_ACTION", "RESOLVED", "CLOSED"] as const;
 
+const TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
+  OPEN: "warning",
+  IN_PROGRESS: "info",
+  AWAITING_SUPPLIER_ACTION: "info",
+  RESOLVED: "success",
+  CLOSED: "neutral",
+};
+
+const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
+
+/** The CSR queue — the platform's sole channel for buyer queries, returns and
+ *  disputes. Live cases, live SLAs, live actions. */
 export default function CasesPage() {
-  // null until mounted, so server and first client render agree.
-  const [now, setNow] = React.useState<number | null>(null);
-  React.useEffect(() => setNow(Date.now()), []);
+  const [status, setStatus] = React.useState<(typeof STATUSES)[number]>("ALL");
+  const [page, setPage] = React.useState(1);
+  const [rows, setRows] = React.useState<data.CaseRow[]>([]);
+  const [total, setTotal] = React.useState(0);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [openId, setOpenId] = React.useState<string | null>(null);
 
-  const breaching = mockCases.filter((c) => isBreaching(c, now)).length;
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await data.listCases({ status, page });
+      setRows(res.data);
+      setTotal(res.total);
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status === 404
+          ? "The case service is briefly unavailable — try again shortly."
+          : err instanceof ApiError
+            ? err.message
+            : "Could not load the case queue.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [status, page]);
 
-  const columns: Column<CSRCase>[] = [
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const columns: Column<data.CaseRow>[] = [
     {
       key: "reference",
       header: "Case",
-      sortValue: (r) => r.reference,
       render: (r) => (
         <div className="min-w-0">
-          <p className="tnum truncate font-medium text-foreground">{r.reference}</p>
-          <p className="truncate text-xs text-fg-muted">{r.buyerName}</p>
+          <p className="font-medium">{r.reference}</p>
+          <p className="truncate text-xs text-fg-subtle">{r.subject}</p>
+        </div>
+      ),
+      sortValue: (r) => r.reference,
+    },
+    { key: "status", header: "Status", render: (r) => <StatusBadge label={label(r.status)} tone={TONE[r.status] ?? "neutral"} size="sm" /> },
+    { key: "type", header: "Type", hideOnMobile: true, render: (r) => label(r.type) },
+    {
+      key: "who",
+      header: "Buyer",
+      hideOnMobile: true,
+      render: (r) => (
+        <div className="min-w-0">
+          <p className="truncate">{r.contactName}</p>
+          <p className="truncate text-xs text-fg-subtle">{r.orderReference ?? "no order"}</p>
         </div>
       ),
     },
     {
-      key: "type",
-      header: "Type",
-      hideOnMobile: true,
-      render: (r) => <span className="text-fg-muted">{CASE_TYPE_LABELS[r.type]}</span>,
-    },
-    {
-      key: "orderReference",
-      header: "Order",
-      hideOnMobile: true,
-      render: (r) => <span className="tnum text-xs text-fg-muted">{r.orderReference}</span>,
-    },
-    {
-      key: "assignedAgentName",
-      header: "Agent",
-      hideOnMobile: true,
-      render: (r) => (
-        <span className="text-xs text-fg-muted">{r.assignedAgentName ?? "Unassigned"}</span>
-      ),
-    },
-    {
-      key: "firstResponseDueAt",
-      header: "First response",
-      hideOnMobile: true,
-      sortValue: (r) => r.firstResponseDueAt,
-      render: (r) => (
-        <span className={isBreaching(r, now) ? "text-xs font-medium text-destructive" : "text-xs text-fg-muted"}>
-          {isBreaching(r, now) ? "Overdue" : `due ${formatDate(r.firstResponseDueAt)}`}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      align: "right",
-      render: (r) => <CaseStatusBadge status={r.status} size="sm" />,
+      key: "due",
+      header: "First response due",
+      render: (r) =>
+        r.firstResponseDueAt ? (
+          <span className={new Date(r.firstResponseDueAt) < new Date() ? "font-semibold text-[var(--destructive,#b91c1c)]" : ""}>
+            {formatDateTime(r.firstResponseDueAt)}
+          </span>
+        ) : (
+          "—"
+        ),
+      sortValue: (r) => r.firstResponseDueAt ?? "",
     },
   ];
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHead
-        title="Case queue"
-        description={`Every buyer query routes here. Suppliers are never contacted directly — SLA is ${SLA.csrFirstResponseDays} business day to first response, ${SLA.csrResolutionDays} to resolution.`}
-      />
-      {breaching > 0 && (
-        <p className="mb-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-          {breaching} case{breaching === 1 ? "" : "s"} past the first-response SLA.
-        </p>
-      )}
+      <PageHead title="Case queue" description={`${total} cases. First response is due within one business day.`} />
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {STATUSES.map((s) => (
+          <button
+            key={s}
+            onClick={() => {
+              setStatus(s);
+              setPage(1);
+            }}
+            className={
+              "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors " +
+              (status === s ? "bg-primary text-primary-foreground" : "border border-border text-fg-muted hover:text-foreground")
+            }
+          >
+            {s === "ALL" ? "All" : label(s)}
+          </button>
+        ))}
+      </div>
       <DataTable
         columns={columns}
-        rows={mockCases}
+        rows={rows}
         rowKey={(r) => r.id}
-        emptyTitle="Queue is clear"
+        loading={loading}
+        error={error}
+        onRetry={load}
+        onRowClick={(r) => setOpenId(r.id)}
+        page={page}
+        totalPages={Math.max(1, Math.ceil(total / 20))}
+        onPageChange={setPage}
+        emptyTitle="No cases in this view"
+        emptyDescription="New buyer queries and return requests land here."
       />
+      <CaseDrawer caseId={openId} onClose={() => setOpenId(null)} onChanged={load} />
     </div>
   );
 }
