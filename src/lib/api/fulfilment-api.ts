@@ -406,3 +406,33 @@ export async function updateBankAccount(
   });
   return supplier;
 }
+
+/** A supplier's Stripe payout setup, as Stripe reports it right now. */
+export interface PayoutSetup {
+  /** A Stripe account exists (setup has at least been started). */
+  connected: boolean;
+  status: "NOT_STARTED" | "PENDING" | "VERIFIED" | "REJECTED";
+  /** Stripe has verified them: transfers can be paid out. */
+  payoutsEnabled: boolean;
+  /** Stripe needs more information from the supplier now. */
+  actionRequired: boolean;
+  updatedAt: string | null;
+}
+
+/** The signed-in supplier's payout setup, or (for an admin) a named supplier's. */
+export async function payoutSetup(supplierId?: string | null) {
+  const { payouts } = await apiFetch<{ payouts: PayoutSetup }>(
+    supplierId ? `/suppliers/${supplierId}/payouts` : "/suppliers/me/payouts",
+    { auth: true },
+  );
+  return payouts;
+}
+
+/** A one-time link to Stripe's pages where the supplier completes payout setup. */
+export async function payoutOnboardingLink() {
+  const { url } = await apiFetch<{ url: string }>("/suppliers/me/payouts/onboarding-link", {
+    method: "POST",
+    auth: true,
+  });
+  return url;
+}

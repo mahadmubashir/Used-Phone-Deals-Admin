@@ -5,6 +5,7 @@ import { Loader2, Wallet, Clock, Info } from "lucide-react";
 import { PageHead } from "@/components/admin/page-head";
 import { ActingForBar, useActingSupplier } from "@/components/admin/acting-supplier";
 import { StatTile } from "@/components/admin/stat-tile";
+import { PayoutSetupCard } from "@/components/admin/payout-setup";
 import { StatusBadge } from "@/shared/components/badges";
 import { formatPrice, formatDate } from "@/shared/lib/format";
 import { ApiError } from "@/lib/api/http";
@@ -80,6 +81,8 @@ export default function EarningsPage() {
       <PageHead title="Earnings" description="What you have sold, and what you are owed." />
 
       <ActingForBar acting={acting} id="acting-for-earnings" note="Showing this supplier's earnings." />
+
+      <PayoutSetupCard acting={acting} />
 
       {error && (
         <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
