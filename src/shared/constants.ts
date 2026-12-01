@@ -487,6 +487,7 @@ export type PortalSection =
   | 'csr:orders'
   | 'admin:home'
   | 'admin:catalogue'
+  | 'admin:reviews'
   | 'admin:suppliers'
   | 'admin:orders'
   | 'admin:buyers'
@@ -519,6 +520,7 @@ export const ROLE_SECTIONS: Record<Role, PortalSection[]> = {
   SUPER_ADMIN: [
     'admin:home',
     'admin:catalogue',
+    'admin:reviews',
     'admin:suppliers',
     'admin:orders',
     'admin:buyers',

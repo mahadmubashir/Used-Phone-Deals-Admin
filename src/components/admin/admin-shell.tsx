@@ -18,6 +18,7 @@ import {
   Bell,
   ShieldCheck,
   FileText,
+  Star,
 } from "lucide-react";
 import { canAccess, PORTAL_ROLES, ROLE_LABELS, type PortalSection, type Role } from "@/shared";
 import { isComingSoon } from "@/lib/launch";
@@ -42,6 +43,7 @@ const SECTIONS: {
   { section: "admin:home", label: "Dashboard", href: "/", Icon: LayoutDashboard, group: "Platform" },
   { section: "admin:catalogue", label: "Catalogue", href: "/catalogue", Icon: Package, group: "Platform" },
   { section: "admin:suppliers", label: "Suppliers", href: "/suppliers", Icon: Store, group: "Platform" },
+  { section: "admin:reviews", label: "Reviews", href: "/reviews", Icon: Star, group: "Platform" },
   { section: "admin:orders", label: "Orders", href: "/orders", Icon: Receipt, group: "Platform" },
   { section: "admin:buyers", label: "Buyers", href: "/buyers", Icon: Users, group: "Platform" },
   { section: "admin:reports", label: "Reports", href: "/reports", Icon: BarChart3, group: "Platform" },

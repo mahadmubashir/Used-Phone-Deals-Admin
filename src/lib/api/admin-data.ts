@@ -133,6 +133,50 @@ export function refundOrder(reference: string, input: { amountPence?: number; su
   });
 }
 
+// ─── Reviews (Module 8 moderation) ──────────────────────────────────────────
+
+export interface ReviewRow {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  status: "PUBLISHED" | "HIDDEN";
+  authorName?: string;
+  buyerEmail: string;
+  hiddenReason: string | null;
+  adminResponse: string | null;
+  adminRespondedAt: string | null;
+  createdAt: string;
+  listing: { id: string; title: string; slug: string };
+}
+
+export function listReviews(params: { status?: string; page?: number } = {}) {
+  const qs = new URLSearchParams();
+  if (params.status && params.status !== "ALL") qs.set("status", params.status);
+  qs.set("page", String(params.page ?? 1));
+  qs.set("limit", "20");
+  return apiFetch<{ data: ReviewRow[]; page: number; limit: number; total: number }>(
+    `/catalogue/reviews?${qs}`,
+    { auth: true },
+  );
+}
+
+export function respondToReview(listingId: string, reviewId: string, body: string) {
+  return apiFetch(`/catalogue/${listingId}/reviews/${reviewId}/respond`, {
+    method: "POST",
+    auth: true,
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function hideReview(listingId: string, reviewId: string, reason: string) {
+  return apiFetch(`/catalogue/${listingId}/reviews/${reviewId}`, {
+    method: "DELETE",
+    auth: true,
+    body: JSON.stringify({ reason }),
+  });
+}
+
 // ─── Buyers ─────────────────────────────────────────────────────────────────
 
 export interface BuyerRow {
