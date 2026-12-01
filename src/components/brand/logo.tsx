@@ -5,10 +5,13 @@ import { cn } from "@/lib/utils";
 /**
  * The brand mark, matching the storefront: copper-gradient squircle tile, a
  * white handset and the espresso renewal arrow orbiting it. Filled shapes, not
- * strokes, so it stays legible at favicon sizes.
+ * strokes, so it stays legible at favicon sizes. The gradient id defaults to a
+ * React-generated one so two marks on one page never collide; callers may
+ * still pin their own.
  */
-export function Mark({ className }: { className?: string }) {
-  const id = React.useId();
+export function Mark({ className, id }: { className?: string; id?: string }) {
+  const generated = React.useId();
+  const gradientId = id ?? generated;
   return (
     <svg
       viewBox="0 0 36 36"
@@ -17,12 +20,12 @@ export function Mark({ className }: { className?: string }) {
       focusable="false"
     >
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gradientId} x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
           <stop stopColor="#E9A06B" />
           <stop offset="1" stopColor="#9A5526" />
         </linearGradient>
       </defs>
-      <rect width="36" height="36" rx="10.5" fill={`url(#${id})`} />
+      <rect width="36" height="36" rx="10.5" fill={`url(#${gradientId})`} />
       <path
         d="M29 18 A11 11 0 1 1 25.78 10.22"
         fill="none"
@@ -42,21 +45,25 @@ export function Monogram({ className }: { className?: string }) {
   return <Mark className={className} />;
 }
 
+/** `inverse` is for dark panels (`.readout`): light wordmark instead of ink. */
 export function Logo({
   className,
   withMonogram = true,
+  inverse = false,
 }: {
   className?: string;
   withMonogram?: boolean;
+  inverse?: boolean;
 }) {
+  const ink = inverse ? "text-[var(--readout-fg)]" : "text-foreground";
   return (
     <Link
       href="/"
-      className={cn("focus-ring flex items-center gap-2.5 rounded-md", className)}
+      className={cn("focus-ring flex items-center gap-2.5 rounded-md", ink, className)}
       aria-label="UsedPhoneDeals home"
     >
-      {withMonogram && <Mark />}
-      <span className="font-display text-base font-bold leading-none text-foreground sm:text-lg">
+      {withMonogram && <Mark className="size-8 shrink-0" />}
+      <span className={cn("font-display text-base font-bold leading-none sm:text-lg", ink)}>
         UsedPhoneDeals<span className="text-primary">.</span>
       </span>
     </Link>

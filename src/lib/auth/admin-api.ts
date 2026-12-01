@@ -2,8 +2,9 @@
  * Staff authentication and the Module 2 supplier workflow.
  *
  * Suppliers and staff both sign in here; the API decides what each may do.
- * A supplier's password alone never yields a session — MFA is mandatory for
- * them, which is why login can return a challenge instead of a token.
+ * Suppliers and CSRs then enter a 6-digit code the API emails them (MFA), so
+ * the first step can return a challenge instead of a session. The Super Admin
+ * has no MFA in Phase 1 and gets a session straight away.
  */
 import { apiFetch, tokens } from "@/lib/api/http";
 
@@ -16,65 +17,84 @@ export interface StaffUser {
   lastName: string;
   role: StaffRole;
   status: string;
+  emailVerified?: boolean;
   mfaEnabled: boolean;
 }
 
 export interface LoginResult {
   user?: StaffUser;
-  /** Present when the account must clear MFA before it gets a session. */
+  /** Present when the account must enter the emailed code first. */
   mfaRequired?: boolean;
-  mfaEnrolled?: boolean;
   challengeToken?: string;
+  /** Masked address the code went to, e.g. "s•••@example.com". */
+  sentTo?: string;
+  /** Local development only (DEV_SHOW_EMAIL_CODES): the emailed code. */
+  dev?: { code?: string };
 }
 
-export async function login(email: string, password: string): Promise<LoginResult> {
-  const res = await apiFetch<LoginResult & { accessToken?: string; refreshToken?: string }>(
-    "/auth/admin/login",
-    { method: "POST", body: JSON.stringify({ email, password }) },
-  );
+type SessionResponse = LoginResult & { accessToken?: string; refreshToken?: string };
+
+function keep(res: SessionResponse): LoginResult {
   if (res.accessToken) tokens.set(res.accessToken, res.refreshToken ?? null);
   return res;
 }
 
-/** Starts MFA enrolment, returning the secret to show as a QR code. */
-export async function mfaSetup(challengeToken: string) {
-  return apiFetch<{ secret?: string; otpauthUrl?: string }>("/auth/admin/mfa/setup", {
-    method: "POST",
-    body: JSON.stringify({ challengeToken }),
-  });
+export async function login(email: string, password: string): Promise<LoginResult> {
+  return keep(
+    await apiFetch<SessionResponse>("/auth/admin/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  );
 }
 
-/**
- * Completes the second factor.
- *
- * On a first enrolment the API returns one-time recovery codes. They are the
- * only way back in if the authenticator device is lost, they are shown once
- * and stored hashed, so they are handed back to the caller to put in front of
- * the user — dropping them here would lock people out permanently.
- */
-export async function mfaVerify(
-  challengeToken: string,
-  input: { code?: string; recoveryCode?: string },
-): Promise<{ user: StaffUser; recoveryCodes?: string[] }> {
-  const res = await apiFetch<{
-    user: StaffUser;
-    accessToken: string;
-    refreshToken?: string;
-    recoveryCodes?: string[];
-  }>("/auth/admin/mfa/verify", {
-    method: "POST",
-    body: JSON.stringify({ challengeToken, ...input }),
-  });
+/** First step with Google instead of a password. Existing accounts only. */
+export async function googleLogin(idToken: string): Promise<LoginResult> {
+  return keep(
+    await apiFetch<SessionResponse>("/auth/admin/google", {
+      method: "POST",
+      body: JSON.stringify({ idToken }),
+    }),
+  );
+}
+
+/** Second step: the 6-digit code from the email. */
+export async function mfaVerify(challengeToken: string, code: string): Promise<StaffUser> {
+  const res = await apiFetch<{ user: StaffUser; accessToken: string; refreshToken?: string }>(
+    "/auth/admin/mfa/verify",
+    { method: "POST", body: JSON.stringify({ challengeToken, code }) },
+  );
   tokens.set(res.accessToken, res.refreshToken ?? null);
-  return { user: res.user, recoveryCodes: res.recoveryCodes };
+  return res.user;
 }
 
-/** Clears someone's two-factor enrolment so they can set it up again. */
-export async function resetMfa(userId: string, reason?: string) {
-  return apiFetch<{ message: string }>(`/users/${userId}/reset-mfa`, {
+/** Emails a fresh code for the same sign-in (not within 30 s of the last). */
+export async function mfaResend(challengeToken: string) {
+  return apiFetch<{ message: string; sentTo: string; dev?: { code?: string } }>(
+    "/auth/admin/mfa/resend",
+    { method: "POST", body: JSON.stringify({ challengeToken }) },
+  );
+}
+
+export async function forgotPassword(email: string) {
+  return apiFetch<{ message: string; dev?: { resetToken?: string | null } }>("/auth/forgot-password", {
     method: "POST",
-    auth: true,
-    body: JSON.stringify(reason ? { reason } : {}),
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** Completes a reset (or a CSR invite) with the token from the emailed link. */
+export async function resetPassword(token: string, password: string) {
+  return apiFetch<{ message: string }>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, password }),
+  });
+}
+
+export async function verifyEmail(token: string) {
+  return apiFetch<{ message: string }>("/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ token }),
   });
 }
 
@@ -115,7 +135,7 @@ export interface Supplier {
   appliedAt?: string;
   approvedAt?: string | null;
   address?: { line1?: string; city?: string; postcode?: string } | null;
-  /** The login behind the business — needed to reset their two-factor setup. */
+  /** The login behind the business. */
   contact?: { userId: string; firstName?: string; lastName?: string } | null;
 }
 
@@ -138,5 +158,34 @@ export async function actOnSupplier(id: string, action: SupplierAction, reason?:
     method: "POST",
     auth: true,
     ...(reason ? { body: JSON.stringify({ reason }) } : {}),
+  });
+}
+
+/** The public supplier application. Either `email` + `password`, or `googleIdToken`. */
+export interface SupplierApplication {
+  contact: {
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email?: string;
+    password?: string;
+    googleIdToken?: string;
+  };
+  business: { businessName: string; vatNumber?: string; companiesHouseNumber?: string };
+  address: {
+    line1: string;
+    line2?: string;
+    city: string;
+    county?: string;
+    postcode: string;
+    dispatchPostcode?: string;
+  };
+  bankAccount: { accountHolderName: string; sortCode: string; accountNumber: string };
+}
+
+export async function applyAsSupplier(application: SupplierApplication) {
+  return apiFetch<{ supplier: Supplier }>("/suppliers/apply", {
+    method: "POST",
+    body: JSON.stringify(application),
   });
 }

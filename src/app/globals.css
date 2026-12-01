@@ -9,6 +9,7 @@
  * "Paper Ledger" (matches the storefront): navy-tinted paper canvas,
  * navy ink, copper/terracotta brand accents, condition-grade ladder.
  * Light = paper + navy ink · Dark = deep-navy canvas + warm copper.
+ * Brand palette: #E9A06B · #9A5526 · #2A1507 · #FFFFFF · #0F172A.
  * ------------------------------------------------------------------ */
 
 :root {
@@ -32,6 +33,9 @@
   --primary: #9a5526;
   --primary-foreground: #ffffff;
   --primary-hover: #7f441d;
+  /* bright copper for dark chrome (header CTAs, hero) */
+  --copper-bright: #d98a52;
+  --copper-glow: #e9a06b;
 
   /* --- neutral secondary / muted (shadcn hover surfaces stay neutral) --- */
   --secondary: #eceff5;
@@ -48,7 +52,7 @@
      white chart surface: lightness band, chroma floor, CVD separation and
      3:1 contrast all pass. The brand teal (#14b88a) fails contrast on white
      at 2.54:1, so charts use this deeper step instead. */
-  /* instrument surfaces — a graphite panel reads as equipment without
+  /* instrument surfaces — a deep-navy panel reads as equipment without
      resorting to a full dark theme */
   --readout-bg: #0f172a;
   --readout-fg: #f6f7fa;
@@ -118,6 +122,8 @@
   --primary: #e9a06b;
   --primary-foreground: #2a1507;
   --primary-hover: #f0b183;
+  --copper-bright: #e9a06b;
+  --copper-glow: #f0b183;
 
   --secondary: #1e2a47;
   --secondary-foreground: #f6f7fa;
@@ -181,6 +187,8 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
+  --color-copper-bright: var(--copper-bright);
+  --color-copper-glow: var(--copper-glow);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -370,9 +378,10 @@
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-  html {
-    scroll-behavior: smooth;
-  }
+  /* No `scroll-behavior: smooth` on html: the router's scroll-to-top after a
+     navigation animates from the old scroll position, so a new page appears
+     to load scrolled to the bottom and crawl upwards. Route changes must be
+     instant; smooth scrolling stays an explicit, per-interaction choice. */
   /* Interactive elements always show a pointer (UI/UX checklist) */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -390,6 +399,11 @@
   /* Focus ring used across interactive brand elements */
   .focus-ring {
     @apply outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring;
+  }
+  /* Display type is Fraunces — a serif with real warmth. Its optical-size
+     axis does the talking; no width tricks needed. */
+  .font-display {
+    font-stretch: normal;
   }
 }
 
@@ -446,6 +460,15 @@
 .animate-pop {
   animation: upd-pop 0.35s var(--ease-out) both;
 }
+/* Brand band surface: deep navy with a copper glow pooling behind the content.
+   One deliberate gradient, not a decorative wash. */
+.hero-copper {
+  background:
+    radial-gradient(640px 540px at 76% 62%, rgba(233, 160, 107, 0.42), rgba(233, 160, 107, 0) 68%),
+    radial-gradient(900px 700px at 96% 10%, rgba(154, 85, 38, 0.32), rgba(154, 85, 38, 0) 60%),
+    linear-gradient(118deg, #0b1120 0%, #13203e 44%, #1c2c50 100%);
+}
+
 .marquee-mask {
   -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
   mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
