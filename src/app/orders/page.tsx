@@ -8,6 +8,8 @@ import { formatPrice, formatDateTime } from "@/shared/lib/format";
 import { PageHead } from "@/components/admin/page-head";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { isComingSoon } from "@/lib/launch";
+import { AvailableSoon } from "@/components/admin/available-soon";
 
 const STATUSES = ["ALL", "PENDING_PAYMENT", "PLACED", "CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED", "CANCELLED", "REFUNDED"] as const;
 
@@ -24,8 +26,14 @@ const STATUS_TONE: Record<string, "neutral" | "info" | "success" | "warning" | "
 
 const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
 
+/** The admin order book's API (/admin/orders) is not live yet. */
+export default function OrdersRoute() {
+  if (isComingSoon("admin:orders")) return <AvailableSoon title="Orders" />;
+  return <OrdersPage />;
+}
+
 /** Every order on the platform, searchable; the row opens the full record. */
-export default function OrdersPage() {
+function OrdersPage() {
   const router = useRouter();
   const [status, setStatus] = React.useState<(typeof STATUSES)[number]>("ALL");
   const [q, setQ] = React.useState("");

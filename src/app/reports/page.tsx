@@ -8,6 +8,8 @@ import { Button, ErrorState, LoadingState } from "@/shared/components/primitives
 import { formatPrice } from "@/shared/lib/format";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { isComingSoon } from "@/lib/launch";
+import { AvailableSoon } from "@/components/admin/available-soon";
 
 const REPORTS = [
   {
@@ -27,8 +29,14 @@ const REPORTS = [
   },
 ];
 
+/** The reporting API (/admin/reports) is not live yet. */
+export default function ReportsRoute() {
+  if (isComingSoon("admin:reports")) return <AvailableSoon title="Reports" />;
+  return <ReportsPage />;
+}
+
 /** CSV exports straight from the trading tables; each run is logged. */
-export default function ReportsPage() {
+function ReportsPage() {
   const [kpis, setKpis] = React.useState<data.DashboardKpis | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);

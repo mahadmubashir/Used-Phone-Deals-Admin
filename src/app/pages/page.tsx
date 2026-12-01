@@ -7,10 +7,18 @@ import { Button, LoadingState, ErrorState, Field } from "@/shared/components/pri
 import { formatDateTime } from "@/shared/lib/format";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { isComingSoon } from "@/lib/launch";
+import { AvailableSoon } from "@/components/admin/available-soon";
+
+/** The static-page API (/admin/pages) is not live yet. */
+export default function PagesRoute() {
+  if (isComingSoon("admin:pages")) return <AvailableSoon title="Site pages" />;
+  return <PagesEditor />;
+}
 
 /** Module 9b — the storefront's static pages, edited here and served from the
  *  database. Every save keeps a revision of what it replaced. */
-export default function PagesEditor() {
+function PagesEditor() {
   const [pages, setPages] = React.useState<data.StaticPageRow[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [slug, setSlug] = React.useState<string | null>(null);

@@ -10,13 +10,21 @@ import { ConfirmationModal } from "@/shared/components/ConfirmationModal";
 import { formatPrice, formatDateTime } from "@/shared/lib/format";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { isComingSoon } from "@/lib/launch";
+import { AvailableSoon } from "@/components/admin/available-soon";
 
 const label = (s: string | null | undefined) =>
   s ? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ") : "—";
 
+/** The admin order book's API (/admin/orders) is not live yet. */
+export default function AdminOrderDetailRoute() {
+  if (isComingSoon("admin:orders")) return <AvailableSoon title="Orders" />;
+  return <AdminOrderDetail />;
+}
+
 /** One order, complete: who paid what, which supplier ships which line, where
  *  the money sits, and the two override tools the agreement gives the admin. */
-export default function AdminOrderDetail() {
+function AdminOrderDetail() {
   const { reference } = useParams<{ reference: string }>();
   const [order, setOrder] = React.useState<data.AdminOrderDetail | null>(null);
   const [error, setError] = React.useState<string | null>(null);

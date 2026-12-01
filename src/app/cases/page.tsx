@@ -7,6 +7,8 @@ import { formatDateTime } from "@/shared/lib/format";
 import { PageHead } from "@/components/admin/page-head";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { isComingSoon } from "@/lib/launch";
+import { AvailableSoon } from "@/components/admin/available-soon";
 import { CaseDrawer } from "./case-drawer";
 
 const STATUSES = ["ALL", "OPEN", "IN_PROGRESS", "AWAITING_SUPPLIER_ACTION", "RESOLVED", "CLOSED"] as const;
@@ -21,9 +23,15 @@ const TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"
 
 const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
 
+/** The CSR API (/csr/cases, /csr/returns) is not live yet. */
+export default function CasesRoute() {
+  if (isComingSoon("csr:queue")) return <AvailableSoon title="Case queue" />;
+  return <CasesPage />;
+}
+
 /** The CSR queue — the platform's sole channel for buyer queries, returns and
  *  disputes. Live cases, live SLAs, live actions. */
-export default function CasesPage() {
+function CasesPage() {
   const [status, setStatus] = React.useState<(typeof STATUSES)[number]>("ALL");
   const [page, setPage] = React.useState(1);
   const [rows, setRows] = React.useState<data.CaseRow[]>([]);

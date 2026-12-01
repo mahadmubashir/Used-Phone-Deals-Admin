@@ -9,9 +9,17 @@ import { PageHead } from "@/components/admin/page-head";
 import { LoadingState } from "@/shared/components/primitives";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { isComingSoon } from "@/lib/launch";
+import { AvailableSoon } from "@/components/admin/available-soon";
+
+/** The buyer directory's API (/admin/buyers) is not live yet. */
+export default function BuyersRoute() {
+  if (isComingSoon("admin:buyers")) return <AvailableSoon title="Buyers" />;
+  return <BuyersPage />;
+}
 
 /** Every buyer account, with their real order history one click away. */
-export default function BuyersPage() {
+function BuyersPage() {
   const [q, setQ] = React.useState("");
   const [page, setPage] = React.useState(1);
   const [rows, setRows] = React.useState<data.BuyerRow[]>([]);

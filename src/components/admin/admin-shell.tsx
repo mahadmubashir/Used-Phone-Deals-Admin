@@ -20,6 +20,7 @@ import {
   FileText,
 } from "lucide-react";
 import { canAccess, PORTAL_ROLES, ROLE_LABELS, type PortalSection, type Role } from "@/shared";
+import { isComingSoon } from "@/lib/launch";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -61,7 +62,9 @@ const SECTIONS: {
 ];
 
 function useVisibleSections(role: Role) {
-  const allowed = SECTIONS.filter((s) => canAccess(role, s.section));
+  // Sections whose API is not live in production yet are dropped from the
+  // menu entirely; their routes answer with an "available soon" notice.
+  const allowed = SECTIONS.filter((s) => !isComingSoon(s.section) && canAccess(role, s.section));
   const groups: Record<string, typeof SECTIONS> = {};
   for (const s of allowed) (groups[s.group] ||= []).push(s);
   return groups;
@@ -184,7 +187,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
    */
   const homeFor = useMemo(
     () =>
-      SECTIONS.find((s) => s.href && canAccess(role, s.section))?.href ?? null,
+      SECTIONS.find((s) => s.href && !isComingSoon(s.section) && canAccess(role, s.section))
+        ?.href ?? null,
     [role],
   );
 

@@ -10,13 +10,28 @@ import { ConfirmationModal } from "@/shared/components/ConfirmationModal";
 import { StatusBadge } from "@/shared/components/badges";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { isComingSoon } from "@/lib/launch";
+import { AvailableSoon } from "@/components/admin/available-soon";
+
+/** The dashboard's API (/admin/dashboard, /payments/escrow) is not live yet. */
+export default function AdminDashboardRoute() {
+  if (isComingSoon("admin:home")) {
+    return (
+      <AvailableSoon
+        title="Platform dashboard"
+        description="The trading overview arrives with the payments and reporting services. Catalogue, suppliers and the supplier portal are live from the menu."
+      />
+    );
+  }
+  return <AdminDashboard />;
+}
 
 /**
  * The trading position, from the live platform. Every figure on this screen
  * is a query, not a fixture; the one chart this page used to carry was a
  * sine wave and is gone until a real daily series exists to draw.
  */
-export default function AdminDashboard() {
+function AdminDashboard() {
   const [kpis, setKpis] = React.useState<data.DashboardKpis | null>(null);
   const [queues, setQueues] = React.useState<data.DashboardQueues | null>(null);
   const [escrow, setEscrow] = React.useState<data.EscrowOverview | null>(null);
