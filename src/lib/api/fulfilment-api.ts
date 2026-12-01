@@ -316,6 +316,7 @@ export async function submitStock(
     listingId: string;
     conditionGrade: ConditionGrade;
     colour?: string;
+    whatsInTheBox: string[];
     supplierNotes?: string;
     units: StockUnitInput[];
   },

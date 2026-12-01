@@ -39,6 +39,9 @@ export default function SubmitStockPage() {
   const [listingId, setListingId] = React.useState("");
   const [grade, setGrade] = React.useState<ConditionGrade>("GOOD");
   const [colour, setColour] = React.useState("");
+  // The agreement makes box contents mandatory: buyers must know exactly
+  // what arrives. "Handset" is the floor for a bare device.
+  const [box, setBox] = React.useState("Handset");
   const [notes, setNotes] = React.useState("");
   const [units, setUnits] = React.useState([blankUnit()]);
 
@@ -122,6 +125,7 @@ export default function SubmitStockPage() {
           listingId,
           conditionGrade: grade,
           colour: colour.trim() || undefined,
+          whatsInTheBox: box.split(",").map((s) => s.trim()).filter(Boolean),
           supplierNotes: notes.trim() || undefined,
           units: filled.map((u) => ({
             ...(rule?.identifierType === "SERIAL"
@@ -253,6 +257,21 @@ export default function SubmitStockPage() {
               />
             </div>
           )}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="box-contents" className="text-xs font-semibold text-fg-muted">
+              What&apos;s in the box
+            </label>
+            <input
+              id="box-contents"
+              value={box}
+              onChange={(e) => setBox(e.target.value)}
+              placeholder="Handset, USB-C cable"
+              className="h-10 max-w-xs rounded-lg border border-border bg-surface px-3 text-sm"
+            />
+            <p className="text-xs text-fg-subtle">
+              Shown to buyers on the product page. Separate items with commas.
+            </p>
+          </div>
         </section>
 
         {/* 3. The units */}
