@@ -25,6 +25,7 @@ import { isComingSoon } from "@/lib/launch";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/admin/notification-bell";
 import { useRole } from "./role-context";
 
 /**
@@ -234,6 +235,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 {ROLE_LABELS[role]}
               </span>
             )}
+            <NotificationBell />
             <ThemeToggle className="hidden sm:grid" />
           </div>
         </div>
