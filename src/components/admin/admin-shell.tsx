@@ -15,10 +15,10 @@ import {
   Boxes,
   Upload,
   Wallet,
-  Bell,
   ShieldCheck,
   FileText,
   Star,
+  RotateCcw,
 } from "lucide-react";
 import { canAccess, PORTAL_ROLES, ROLE_LABELS, type PortalSection, type Role } from "@/shared";
 import { isComingSoon } from "@/lib/launch";
@@ -59,7 +59,7 @@ const SECTIONS: {
   { section: "supplier:submit-stock", label: "Submit stock", href: "/supplier/stock/new", Icon: Upload, group: "Supplier" },
   { section: "supplier:stock", label: "My stock", href: "/supplier/stock", Icon: Boxes, group: "Supplier" },
   { section: "supplier:orders", label: "Orders", href: "/supplier/orders", Icon: Receipt, group: "Supplier" },
-  { section: "supplier:csr-notifications", label: "CSR requests", href: null, Icon: Bell, group: "Supplier" },
+  { section: "supplier:csr-notifications", label: "Returns", href: "/supplier/returns", Icon: RotateCcw, group: "Supplier" },
   { section: "supplier:earnings", label: "Earnings", href: "/supplier/earnings", Icon: Wallet, group: "Supplier" },
   { section: "supplier:settings", label: "Settings", href: "/supplier/settings", Icon: Settings, group: "Supplier" },
 ];

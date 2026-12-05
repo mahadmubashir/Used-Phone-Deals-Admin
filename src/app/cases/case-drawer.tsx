@@ -73,6 +73,7 @@ export function CaseDrawer({
   }
 
   const ret = c?.returnRequest ?? null;
+  const hasSupplierAction = (c?.supplierCaseActions ?? []).some((a) => a.status !== "EXPIRED");
 
   return (
     <Modal open={!!caseId} onClose={onClose} title={c ? `${c.reference} — ${c.subject}` : "Loading…"} size="lg" busy={busy !== null}>
@@ -122,10 +123,23 @@ export function CaseDrawer({
                       </Button>
                     </>
                   )}
-                  {ret.status === "APPROVED" && (
+                  {/* Approval buys the label and moves the return to LABEL_SENT;
+                      the supplier can be told once the label is out, or after
+                      the carrier picks the parcel up (IN_TRANSIT). */}
+                  {["APPROVED", "LABEL_SENT", "IN_TRANSIT"].includes(ret.status) && !hasSupplierAction && (
                     <Button size="sm" disabled={busy !== null} onClick={() => act("notify supplier", () => data.notifySupplier(ret.id))}>
                       Notify supplier
                     </Button>
+                  )}
+                  {ret.returnShipment?.labelUrl && (
+                    <a
+                      href={ret.returnShipment.labelUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="focus-ring inline-flex items-center rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface"
+                    >
+                      Return label (PDF)
+                    </a>
                   )}
                 </div>
               </div>
