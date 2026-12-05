@@ -290,6 +290,8 @@ export interface CaseDetail extends CaseRow {
     returnShipment: { trackingNumber: string | null; labelUrl?: string | null } | null;
   } | null;
   refunds: { id: string; amountPence: number; status: string; reason: string; createdAt: string }[];
+  /** Requests sent to the supplier on this case (e.g. "return on its way"). */
+  supplierCaseActions?: { id: string; status: string; dueAt: string | null }[];
   resolutionDueAt: string | null;
 }
 
