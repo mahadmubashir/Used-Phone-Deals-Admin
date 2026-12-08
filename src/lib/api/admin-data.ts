@@ -244,13 +244,28 @@ export interface CaseRow {
   orderReference: string | null;
   returnStatus: string | null;
   escalatedToAdmin: boolean;
+  escalationReason?: string | null;
+  /** A name in the queue list; the person in the full case. */
+  assignedAgent?: string | { firstName?: string | null; lastName?: string | null; email?: string } | null;
+  assignedAgentId?: string | null;
   firstResponseDueAt: string | null;
   createdAt: string;
 }
 
-export function listCases(params: { status?: string; page?: number } = {}) {
+export function agentName(a: CaseRow["assignedAgent"]): string | null {
+  if (!a) return null;
+  if (typeof a === "string") return a;
+  return [a.firstName, a.lastName].filter(Boolean).join(" ") || a.email || null;
+}
+
+export type CaseQueue = "all" | "mine" | "unassigned" | "escalated";
+
+export function listCases(params: { status?: string; page?: number; queue?: CaseQueue } = {}) {
   const qs = new URLSearchParams();
   if (params.status && params.status !== "ALL") qs.set("status", params.status);
+  if (params.queue === "mine") qs.set("assigned", "me");
+  if (params.queue === "unassigned") qs.set("assigned", "unassigned");
+  if (params.queue === "escalated") qs.set("escalated", "true");
   qs.set("page", String(params.page ?? 1));
   qs.set("limit", "20");
   return apiFetch<{ data: CaseRow[]; page: number; limit: number; total: number }>(`/csr/cases?${qs}`, { auth: true });
@@ -305,6 +320,34 @@ export function postCaseMessage(id: string, body: string, isInternalNote = false
     method: "POST",
     auth: true,
     body: JSON.stringify({ body, isInternalNote }),
+  });
+}
+
+export interface CaseAgent {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+/** Who a case can be assigned to (Super Admin only). */
+export function listAgents() {
+  return apiFetch<{ data: CaseAgent[] }>("/csr/agents", { auth: true });
+}
+
+export function assignCase(id: string, agentId: string | null) {
+  return apiFetch(`/csr/cases/${id}/assign`, { method: "POST", auth: true, body: JSON.stringify({ agentId }) });
+}
+
+export function escalateCase(id: string, reason: string) {
+  return apiFetch(`/csr/cases/${id}/escalate`, { method: "POST", auth: true, body: JSON.stringify({ reason }) });
+}
+
+export function clearEscalation(id: string, note?: string) {
+  return apiFetch(`/csr/cases/${id}/clear-escalation`, {
+    method: "POST",
+    auth: true,
+    body: JSON.stringify(note ? { note } : {}),
   });
 }
 

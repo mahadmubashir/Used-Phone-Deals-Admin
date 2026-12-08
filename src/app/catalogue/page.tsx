@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import { DataTable, type Column } from "@/shared/components/DataTable";
 import { StatusBadge } from "@/shared/components/badges";
 import { formatDate } from "@/shared/lib/format";
@@ -8,9 +11,9 @@ import { PageHead } from "@/components/admin/page-head";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
 
-/** The live catalogue, read-only: creation and pricing stay on the API and
- *  the catalogue workflows for now; this screen is for finding and checking. */
+/** The master catalogue. Open a listing to edit it; New listing creates one. */
 export default function CataloguePage() {
+  const router = useRouter();
   const [rows, setRows] = React.useState<data.CatalogueRow[]>([]);
   const [q, setQ] = React.useState("");
   const [page, setPage] = React.useState(1);
@@ -78,9 +81,9 @@ export default function CataloguePage() {
     <div className="mx-auto max-w-6xl">
       <PageHead
         title="Catalogue"
-        description={`${total} master listings on the platform. Photos and pricing are managed through the catalogue workflows.`}
+        description={`${total} master listings on the platform. Open one to edit its details, specs, prices and photos.`}
       />
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <input
           value={q}
           onChange={(e) => {
@@ -91,6 +94,12 @@ export default function CataloguePage() {
           aria-label="Search catalogue"
           className="h-10 w-full max-w-sm rounded-lg border border-border bg-surface px-3.5 text-sm focus:border-primary focus:outline-none"
         />
+        <Link
+          href="/catalogue/new"
+          className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        >
+          <Plus className="size-4" /> New listing
+        </Link>
       </div>
       <DataTable
         columns={columns}
@@ -102,6 +111,7 @@ export default function CataloguePage() {
         page={page}
         totalPages={Math.max(1, Math.ceil(total / 20))}
         onPageChange={setPage}
+        onRowClick={(r) => router.push(`/catalogue/${r.id}`)}
         emptyTitle="No listings match"
         emptyDescription="Try a different search."
       />

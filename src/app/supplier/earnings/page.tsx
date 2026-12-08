@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Loader2, Wallet, Clock, Info } from "lucide-react";
 import { PageHead } from "@/components/admin/page-head";
 import { ActingForBar, useActingSupplier } from "@/components/admin/acting-supplier";
@@ -125,9 +126,15 @@ export default function EarningsPage() {
 
           <p className="flex items-start gap-2 rounded-lg border border-border bg-card px-4 py-3 text-xs text-fg-muted">
             <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
-            Payment is taken from the buyer and held until their 30-day return window closes,
-            then released to you. Card payments and automatic payouts are the next thing going
-            live — these figures are what you have earned, not what has been paid out yet.
+            <span>
+              The buyer pays when they order, and the money is held until their 30-day return window
+              closes. It is then paid to your bank through Stripe, less commission. A parcel with a
+              return in progress waits until the return is settled. Each payout comes with a{" "}
+              <Link href="/supplier/invoices" className="font-medium text-foreground underline underline-offset-2">
+                commission invoice
+              </Link>
+              .
+            </span>
           </p>
 
           <section className="flex flex-col gap-3 rounded-panel border border-border bg-card p-5">

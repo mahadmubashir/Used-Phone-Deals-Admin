@@ -217,13 +217,21 @@ export async function ownSellingAccount() {
   return supplier;
 }
 
-/** Suppliers an admin can act for. */
+/**
+ * Suppliers an admin can act for: every active one, A to Z. The API pages at
+ * 100, so this walks the pages rather than silently stopping at the first.
+ */
 export async function listActiveSuppliers() {
-  const { data } = await apiFetch<{ data: { id: string; businessName: string }[] }>(
-    "/suppliers?status=ACTIVE&limit=100",
-    { auth: true },
-  );
-  return data;
+  const all: { id: string; businessName: string }[] = [];
+  for (let page = 1; page <= 50; page += 1) {
+    const { data, total } = await apiFetch<{ data: { id: string; businessName: string }[]; total: number }>(
+      `/suppliers?status=ACTIVE&limit=100&page=${page}`,
+      { auth: true },
+    );
+    all.push(...data);
+    if (!data.length || all.length >= total) break;
+  }
+  return all.sort((a, b) => a.businessName.localeCompare(b.businessName));
 }
 
 /* ------------------------------------------------------------------ *

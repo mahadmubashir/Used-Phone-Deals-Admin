@@ -11,6 +11,13 @@ import { isComingSoon } from "@/lib/launch";
 import { AvailableSoon } from "@/components/admin/available-soon";
 import { CaseDrawer } from "./case-drawer";
 
+const QUEUES: { key: data.CaseQueue; label: string }[] = [
+  { key: "all", label: "All cases" },
+  { key: "mine", label: "Assigned to me" },
+  { key: "unassigned", label: "Unassigned" },
+  { key: "escalated", label: "Escalated to Super Admin" },
+];
+
 const STATUSES = ["ALL", "OPEN", "IN_PROGRESS", "AWAITING_SUPPLIER_ACTION", "RESOLVED", "CLOSED"] as const;
 
 const TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
@@ -33,6 +40,7 @@ export default function CasesRoute() {
  *  disputes. Live cases, live SLAs, live actions. */
 function CasesPage() {
   const [status, setStatus] = React.useState<(typeof STATUSES)[number]>("ALL");
+  const [queue, setQueue] = React.useState<data.CaseQueue>("all");
   const [page, setPage] = React.useState(1);
   const [rows, setRows] = React.useState<data.CaseRow[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -44,7 +52,7 @@ function CasesPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await data.listCases({ status, page });
+      const res = await data.listCases({ status, page, queue });
       setRows(res.data);
       setTotal(res.total);
     } catch (err) {
@@ -58,7 +66,13 @@ function CasesPage() {
     } finally {
       setLoading(false);
     }
-  }, [status, page]);
+  }, [status, page, queue]);
+
+  // A notification links to /cases?case=<id>: open that case straight away.
+  React.useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("case");
+    if (id) setOpenId(id);
+  }, []);
 
   React.useEffect(() => {
     void load();
@@ -90,6 +104,17 @@ function CasesPage() {
       ),
     },
     {
+      key: "agent",
+      header: "Assigned",
+      hideOnMobile: true,
+      render: (r) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          {data.agentName(r.assignedAgent) ?? <span className="text-fg-subtle">Nobody</span>}
+          {r.escalatedToAdmin && <StatusBadge label="Escalated" tone="danger" size="sm" />}
+        </span>
+      ),
+    },
+    {
       key: "due",
       header: "First response due",
       render: (r) =>
@@ -107,6 +132,24 @@ function CasesPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHead title="Case queue" description={`${total} cases. First response is due within one business day.`} />
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        {QUEUES.map((q) => (
+          <button
+            key={q.key}
+            onClick={() => {
+              setQueue(q.key);
+              setPage(1);
+            }}
+            aria-pressed={queue === q.key}
+            className={
+              "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors " +
+              (queue === q.key ? "bg-foreground text-background" : "border border-border text-fg-muted hover:text-foreground")
+            }
+          >
+            {q.label}
+          </button>
+        ))}
+      </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
         {STATUSES.map((s) => (
           <button
