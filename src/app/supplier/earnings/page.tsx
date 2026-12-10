@@ -72,10 +72,7 @@ export default function EarningsPage() {
     };
   }, [acting.supplierId, acting.blocked, acting.ready]);
 
-  const awaitingWindow = (orders ?? []).filter(
-    (o) => o.returnWindowEndsAt && new Date(o.returnWindowEndsAt) > new Date(),
-  );
-  const heldPence = awaitingWindow.reduce((sum, o) => sum + (o.supplierNetPence ?? 0), 0);
+  const heldCount = (orders ?? []).filter((o) => o.escrow?.status === "HELD").length;
 
   return (
     <div className="flex flex-col gap-5">
@@ -105,7 +102,11 @@ export default function EarningsPage() {
             <StatTile
               label="Sales"
               value={formatPrice(overview.earnings.grossPence)}
-              sub={`${overview.earnings.ordersFulfilled} order${overview.earnings.ordersFulfilled === 1 ? "" : "s"} dispatched`}
+              sub={
+                overview.earnings.refundedPence > 0
+                  ? `after ${formatPrice(overview.earnings.refundedPence)} refunded`
+                  : `${overview.earnings.ordersFulfilled} order${overview.earnings.ordersFulfilled === 1 ? "" : "s"} dispatched`
+              }
             />
             <StatTile
               label="Commission"
@@ -113,14 +114,14 @@ export default function EarningsPage() {
               sub={acting.isOwnStock ? "Not charged on the platform's own stock" : "Platform fee"}
             />
             <StatTile
-              label="You receive"
-              value={formatPrice(overview.earnings.netPence)}
-              sub="Total, across all dispatched orders"
+              label="Held"
+              value={formatPrice(overview.earnings.heldPence)}
+              sub={`${heldCount} inside the return window`}
             />
             <StatTile
-              label="Held"
-              value={formatPrice(heldPence)}
-              sub={`${awaitingWindow.length} inside the return window`}
+              label="Paid out"
+              value={formatPrice(overview.earnings.paidOutPence)}
+              sub="Sent to your bank through Stripe"
             />
           </div>
 
@@ -156,13 +157,16 @@ export default function EarningsPage() {
                       <th className="pb-2 text-right font-medium">Sale</th>
                       <th className="pb-2 text-right font-medium">Commission</th>
                       <th className="pb-2 text-right font-medium">You receive</th>
-                      <th className="pb-2 pl-3 font-medium">Released</th>
+                      <th className="pb-2 pl-3 font-medium">Payout</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {orders.map((order) => {
-                      const held =
-                        order.returnWindowEndsAt && new Date(order.returnWindowEndsAt) > new Date();
+                      const escrow = order.escrow;
+                      // Commission is taken only on what the buyer kept.
+                      const commission = escrow
+                        ? order.totalPence - escrow.refundedPence - escrow.netPence
+                        : order.commissionPence;
                       return (
                         <tr key={order.id}>
                           <td className="py-2.5">
@@ -176,20 +180,13 @@ export default function EarningsPage() {
                           </td>
                           <td className="measure py-2.5 text-right">{formatPrice(order.totalPence)}</td>
                           <td className="measure py-2.5 text-right text-fg-muted">
-                            {order.commissionPence ? `− ${formatPrice(order.commissionPence)}` : "—"}
+                            {commission ? `− ${formatPrice(commission)}` : "—"}
                           </td>
                           <td className="measure py-2.5 text-right font-semibold">
-                            {formatPrice(order.supplierNetPence ?? 0)}
+                            {formatPrice(escrow ? escrow.netPence : (order.supplierNetPence ?? 0))}
                           </td>
                           <td className="py-2.5 pl-3">
-                            {held ? (
-                              <span className="inline-flex items-center gap-1 text-xs text-fg-muted">
-                                <Clock className="size-3" />
-                                {formatDate(order.returnWindowEndsAt)}
-                              </span>
-                            ) : (
-                              <StatusBadge label={label(order.status)} tone={TONE[order.status] ?? "neutral"} size="sm" />
-                            )}
+                            <PayoutCell order={order} />
                           </td>
                         </tr>
                       );
@@ -202,5 +199,33 @@ export default function EarningsPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Where this parcel's money is, from its escrow hold. */
+function PayoutCell({ order }: { order: SubOrder }) {
+  const escrow = order.escrow;
+  if (!escrow) {
+    return <StatusBadge label={label(order.status)} tone={TONE[order.status] ?? "neutral"} size="sm" />;
+  }
+  if (escrow.status === "RELEASED") {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <StatusBadge label="Paid out" tone="success" size="sm" />
+        {escrow.releasedAt && <span className="text-xs text-fg-muted">{formatDate(escrow.releasedAt)}</span>}
+      </span>
+    );
+  }
+  if (escrow.status === "REFUNDED" || escrow.status === "CANCELLED") {
+    return <StatusBadge label="Refunded to buyer" tone="danger" size="sm" />;
+  }
+  // Held. Until delivery there is no date yet: the window starts on delivery.
+  const until = escrow.releaseAfter ?? order.returnWindowEndsAt;
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-fg-muted">
+      <Clock className="size-3" />
+      {until ? `Held until ${formatDate(until)}` : "Held until delivered"}
+      {escrow.refundedPence > 0 && ` · ${formatPrice(escrow.refundedPence)} refunded`}
+    </span>
   );
 }
