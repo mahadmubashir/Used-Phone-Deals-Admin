@@ -13,15 +13,9 @@
  */
 import type { PortalSection } from "@/shared";
 
-export const COMING_SOON_SECTIONS: readonly PortalSection[] = [
-  "admin:home", // needs /admin/dashboard and /payments/escrow
-  "admin:orders", // needs /admin/orders
-  "admin:buyers", // needs /admin/buyers
-  "admin:reports", // needs /admin/reports/*.csv
-  "admin:pages", // needs /admin/pages
-  "csr:queue", // needs /csr/cases and /csr/returns
-  "csr:orders", // same screen as admin:orders
-];
+// Every section's API is mounted now (returns, CSR, admin dashboard/orders/
+// buyers/reports/pages, escrow). Kept as the switch for the next one.
+export const COMING_SOON_SECTIONS: readonly PortalSection[] = [];
 
 export function isComingSoon(section: PortalSection): boolean {
   return COMING_SOON_SECTIONS.includes(section);

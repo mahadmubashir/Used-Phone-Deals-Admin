@@ -15,10 +15,12 @@ import {
   Boxes,
   Upload,
   Wallet,
-  Bell,
   ShieldCheck,
   FileText,
   Star,
+  RotateCcw,
+  FileSpreadsheet,
+  UserCog,
 } from "lucide-react";
 import { canAccess, PORTAL_ROLES, ROLE_LABELS, type PortalSection, type Role } from "@/shared";
 import { isComingSoon } from "@/lib/launch";
@@ -49,6 +51,8 @@ const SECTIONS: {
   { section: "admin:buyers", label: "Buyers", href: "/buyers", Icon: Users, group: "Platform" },
   { section: "admin:reports", label: "Reports", href: "/reports", Icon: BarChart3, group: "Platform" },
   { section: "admin:pages", label: "Site pages", href: "/pages", Icon: FileText, group: "Platform" },
+  { section: "admin:invoices", label: "Commission invoices", href: "/invoices", Icon: FileSpreadsheet, group: "Platform" },
+  { section: "admin:staff", label: "CSR staff", href: "/staff", Icon: UserCog, group: "Platform" },
   { section: "admin:settings", label: "Settings", href: null, Icon: Settings, group: "Platform" },
 
   { section: "csr:queue", label: "Case queue", href: "/cases", Icon: LifeBuoy, group: "Customer service" },
@@ -59,8 +63,9 @@ const SECTIONS: {
   { section: "supplier:submit-stock", label: "Submit stock", href: "/supplier/stock/new", Icon: Upload, group: "Supplier" },
   { section: "supplier:stock", label: "My stock", href: "/supplier/stock", Icon: Boxes, group: "Supplier" },
   { section: "supplier:orders", label: "Orders", href: "/supplier/orders", Icon: Receipt, group: "Supplier" },
-  { section: "supplier:csr-notifications", label: "CSR requests", href: null, Icon: Bell, group: "Supplier" },
+  { section: "supplier:csr-notifications", label: "Returns", href: "/supplier/returns", Icon: RotateCcw, group: "Supplier" },
   { section: "supplier:earnings", label: "Earnings", href: "/supplier/earnings", Icon: Wallet, group: "Supplier" },
+  { section: "supplier:invoices", label: "Invoices", href: "/supplier/invoices", Icon: FileSpreadsheet, group: "Supplier" },
   { section: "supplier:settings", label: "Settings", href: "/supplier/settings", Icon: Settings, group: "Supplier" },
 ];
 

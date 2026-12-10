@@ -7,16 +7,20 @@ import { Button, LoadingState, Field } from "@/shared/components/primitives";
 import { formatPrice, formatDateTime } from "@/shared/lib/format";
 import * as data from "@/lib/api/admin-data";
 import { ApiError } from "@/lib/api/http";
+import { useSession } from "@/lib/store/session";
 
 const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
 
+// The moves a CSR agent can make (mirrors the API). The Super Admin can move
+// a case to any status; moves outside this list are overrides and are logged.
 const NEXT_STATUSES: Record<string, string[]> = {
   OPEN: ["IN_PROGRESS", "RESOLVED", "CLOSED"],
   IN_PROGRESS: ["AWAITING_SUPPLIER_ACTION", "RESOLVED", "CLOSED"],
   AWAITING_SUPPLIER_ACTION: ["IN_PROGRESS", "RESOLVED", "CLOSED"],
   RESOLVED: ["CLOSED", "IN_PROGRESS"],
-  CLOSED: ["IN_PROGRESS"],
+  CLOSED: [],
 };
+const ALL_STATUSES = ["OPEN", "IN_PROGRESS", "AWAITING_SUPPLIER_ACTION", "RESOLVED", "CLOSED"];
 
 /**
  * One case, workable without leaving the queue: the conversation, the linked
@@ -42,6 +46,16 @@ export function CaseDrawer({
   const [refundOpen, setRefundOpen] = React.useState(false);
   const [refundAmount, setRefundAmount] = React.useState("");
   const [refundReason, setRefundReason] = React.useState("");
+  const [escalateOpen, setEscalateOpen] = React.useState(false);
+  const [escalateReason, setEscalateReason] = React.useState("");
+  const [agents, setAgents] = React.useState<data.CaseAgent[]>([]);
+  const isSuperAdmin = useSession().user?.role === "SUPER_ADMIN";
+
+  // Only the Super Admin assigns cases, so only they need the agent list.
+  React.useEffect(() => {
+    if (!isSuperAdmin || !caseId) return;
+    data.listAgents().then((r) => setAgents(r.data)).catch(() => setAgents([]));
+  }, [isSuperAdmin, caseId]);
 
   const load = React.useCallback(async () => {
     if (!caseId) return;
@@ -73,6 +87,7 @@ export function CaseDrawer({
   }
 
   const ret = c?.returnRequest ?? null;
+  const hasSupplierAction = (c?.supplierCaseActions ?? []).some((a) => a.status !== "EXPIRED");
 
   return (
     <Modal open={!!caseId} onClose={onClose} title={c ? `${c.reference} — ${c.subject}` : "Loading…"} size="lg" busy={busy !== null}>
@@ -92,6 +107,54 @@ export function CaseDrawer({
             </span>
           </div>
 
+          {/* Who owns the case, and the Super Admin hand-off */}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3">
+            {isSuperAdmin ? (
+              <label className="flex items-center gap-2">
+                <span className="font-medium">Assigned to</span>
+                <select
+                  aria-label="Assign case"
+                  value={c.assignedAgentId ?? ""}
+                  disabled={busy !== null}
+                  onChange={(e) => act("assign", () => data.assignCase(c.id, e.target.value || null))}
+                  className="h-9 rounded-lg border border-border bg-surface px-2 text-sm"
+                >
+                  <option value="">Nobody</option>
+                  {agents.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                      {a.role === "SUPER_ADMIN" ? " (Super Admin)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="text-fg-muted">
+                Assigned to{" "}
+                <span className="font-medium text-foreground">
+                  {data.agentName(c.assignedAgent) ?? "nobody yet"}
+                </span>
+              </span>
+            )}
+            <div className="ml-auto flex gap-2">
+              {!c.escalatedToAdmin && !["RESOLVED", "CLOSED"].includes(c.status) && (
+                <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => setEscalateOpen(true)}>
+                  Escalate to Super Admin
+                </Button>
+              )}
+              {c.escalatedToAdmin && isSuperAdmin && (
+                <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => act("clear escalation", () => data.clearEscalation(c.id))}>
+                  Mark escalation handled
+                </Button>
+              )}
+            </div>
+            {c.escalatedToAdmin && c.escalationReason && (
+              <p className="w-full text-xs text-fg-muted">
+                <span className="font-semibold text-foreground">Escalated:</span> {c.escalationReason}
+              </p>
+            )}
+          </div>
+
           {/* Status moves */}
           <div className="flex flex-wrap gap-2">
             {(NEXT_STATUSES[c.status] ?? []).map((s) => (
@@ -99,6 +162,22 @@ export function CaseDrawer({
                 Move to {label(s)}
               </Button>
             ))}
+            {isSuperAdmin &&
+              ALL_STATUSES.filter((s) => s !== c.status && !(NEXT_STATUSES[c.status] ?? []).includes(s)).map((s) => (
+                <Button
+                  key={s}
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    if (window.confirm(`Override: move this case to ${label(s)}? This is logged as a Super Admin override.`)) {
+                      void act(`override ${s}`, () => data.setCaseStatus(c.id, s));
+                    }
+                  }}
+                >
+                  Override to {label(s)}
+                </Button>
+              ))}
             <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => setRefundOpen(true)}>
               Issue refund
             </Button>
@@ -122,10 +201,37 @@ export function CaseDrawer({
                       </Button>
                     </>
                   )}
-                  {ret.status === "APPROVED" && (
+                  {/* Approval buys the label and moves the return to LABEL_SENT;
+                      the supplier can be told once the label is out, or after
+                      the carrier picks the parcel up (IN_TRANSIT). */}
+                  {ret.status === "REJECTED" && isSuperAdmin && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy !== null}
+                      onClick={() => {
+                        if (window.confirm("Overturn the rejection and send the buyer a return label? This is logged as a Super Admin override.")) {
+                          void act("override approve", () => data.approveReturn(ret.id));
+                        }
+                      }}
+                    >
+                      Overturn rejection &amp; send label
+                    </Button>
+                  )}
+                  {["APPROVED", "LABEL_SENT", "IN_TRANSIT"].includes(ret.status) && !hasSupplierAction && (
                     <Button size="sm" disabled={busy !== null} onClick={() => act("notify supplier", () => data.notifySupplier(ret.id))}>
                       Notify supplier
                     </Button>
+                  )}
+                  {ret.returnShipment?.labelUrl && (
+                    <a
+                      href={ret.returnShipment.labelUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="focus-ring inline-flex items-center rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface"
+                    >
+                      Return label (PDF)
+                    </a>
                   )}
                 </div>
               </div>
@@ -286,6 +392,31 @@ export function CaseDrawer({
             value={refundReason}
             onChange={(e) => setRefundReason(e.target.value)}
             className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-none"
+          />
+        </Field>
+      </ConfirmationModal>
+      <ConfirmationModal
+        open={escalateOpen}
+        onClose={() => setEscalateOpen(false)}
+        title="Escalate to the Super Admin"
+        description="The Super Admin is notified and the case appears in their escalated queue. Say what you need from them."
+        confirmLabel="Escalate"
+        loading={busy === "escalate"}
+        onConfirm={async () => {
+          if (escalateReason.trim().length < 3) return;
+          await act("escalate", () => data.escalateCase(c!.id, escalateReason.trim()));
+          setEscalateOpen(false);
+          setEscalateReason("");
+        }}
+      >
+        <Field id="escalate-reason" label="Reason" required>
+          <textarea
+            id="escalate-reason"
+            rows={3}
+            value={escalateReason}
+            onChange={(e) => setEscalateReason(e.target.value)}
+            placeholder="e.g. Buyer disputes a partial refund above my limit."
+            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
           />
         </Field>
       </ConfirmationModal>

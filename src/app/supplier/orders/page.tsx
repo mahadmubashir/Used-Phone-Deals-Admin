@@ -17,6 +17,7 @@ import { PageHead } from "@/components/admin/page-head";
 import { ActingForBar, useActingSupplier } from "@/components/admin/acting-supplier";
 import { ApiError } from "@/lib/api/http";
 import * as api from "@/lib/api/fulfilment-api";
+import { useSession } from "@/lib/store/session";
 import type { SubOrder, SubOrderStatus, FulfilmentCounts } from "@/lib/api/fulfilment-api";
 
 /**
@@ -216,6 +217,9 @@ function OrderCard({
   onAct: (run: () => Promise<string | null>) => Promise<void>;
 }) {
   const [busy, setBusy] = React.useState<string | null>(null);
+  // Delivery is confirmed by the carrier (Shippo). Only the Super Admin can
+  // confirm it by hand, when a carrier update is late; a supplier cannot.
+  const isSuperAdmin = useSession().user?.role === "SUPER_ADMIN";
   const [showShip, setShowShip] = React.useState(false);
   const [carrierCode, setCarrierCode] = React.useState("");
   const [trackingNumber, setTrackingNumber] = React.useState("");
@@ -476,7 +480,13 @@ function OrderCard({
               </form>
             )}
 
-            {order.status === "SHIPPED" && (
+            {order.status === "SHIPPED" && !isSuperAdmin && (
+              <p className="text-xs text-fg-subtle">
+                Delivery is confirmed automatically by the carrier. The return window and your payout clock start then.
+              </p>
+            )}
+
+            {order.status === "SHIPPED" && isSuperAdmin && (
               <>
                 <button
                   type="button"
@@ -493,7 +503,7 @@ function OrderCard({
                   Mark delivered
                 </button>
                 <p className="text-xs text-fg-subtle">
-                  Normally set automatically by the carrier. Use this when a webhook is late.
+                  Normally set automatically by the carrier. Use this only when the carrier update is late and delivery is confirmed.
                 </p>
               </>
             )}

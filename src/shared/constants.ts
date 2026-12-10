@@ -480,6 +480,7 @@ export type PortalSection =
   | 'supplier:orders'
   | 'supplier:csr-notifications'
   | 'supplier:earnings'
+  | 'supplier:invoices'
   | 'supplier:settings'
   | 'csr:home'
   | 'csr:queue'
@@ -493,6 +494,8 @@ export type PortalSection =
   | 'admin:buyers'
   | 'admin:reports'
   | 'admin:pages'
+  | 'admin:staff'
+  | 'admin:invoices'
   | 'admin:settings';
 
 /**
@@ -508,6 +511,7 @@ export const ROLE_SECTIONS: Record<Role, PortalSection[]> = {
     'supplier:orders',
     'supplier:csr-notifications',
     'supplier:earnings',
+    'supplier:invoices',
     'supplier:settings',
   ],
   CSR: ['csr:home', 'csr:queue', 'csr:case', 'csr:orders'],
@@ -526,6 +530,8 @@ export const ROLE_SECTIONS: Record<Role, PortalSection[]> = {
     'admin:buyers',
     'admin:reports',
     'admin:pages',
+    'admin:staff',
+    'admin:invoices',
     'admin:settings',
     'csr:home',
     'csr:queue',
@@ -537,6 +543,7 @@ export const ROLE_SECTIONS: Record<Role, PortalSection[]> = {
     'supplier:orders',
     'supplier:csr-notifications',
     'supplier:earnings',
+    'supplier:invoices',
     'supplier:settings',
   ],
   // Buyers have no access to the supplier/admin portal at all.
