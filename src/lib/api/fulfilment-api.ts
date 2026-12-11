@@ -60,6 +60,15 @@ export interface SubOrder {
   totalPence: number;
   commissionPence: number | null;
   supplierNetPence: number | null;
+  /** Where the money for this parcel is: held until the return window closes,
+   *  then paid out to the supplier, or refunded to the buyer. */
+  escrow: {
+    status: "HELD" | "RELEASED" | "REFUNDED" | "CANCELLED";
+    refundedPence: number;
+    netPence: number;
+    releaseAfter: string | null;
+    releasedAt: string | null;
+  } | null;
   isOverdue: boolean;
   allocation: { attempt: number; score: number; distanceKm: number | null } | null;
   deliverTo: {
@@ -134,6 +143,9 @@ export interface SupplierOverview {
     grossPence: number;
     commissionPence: number;
     netPence: number;
+    heldPence: number;
+    paidOutPence: number;
+    refundedPence: number;
   };
   recent: SubOrder[];
 }
